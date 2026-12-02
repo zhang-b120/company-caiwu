@@ -1,0 +1,26 @@
+spring:
+  application:
+    name: financial-v3-admin-server
+  cache:
+    redis:
+      key-prefix: 'financial_v3_admin:'
+
+sa-token:
+  token-name: fav3token
+
+server:
+  port: 8011
+
+cosid:
+  namespace: financial-v3-admin
+customize-config:
+  base-path: D:\\financialExcel
+  screen-img-path: E:\\qykj\\file\\imgs
+  pay-img-path: E:\\qykj\\file\\payImgs
+  screen-bank-path: E:\\qykj\\file\\financialBank #E:\\qykj\\file\\financialBank
+static-url:
+  base-url: https://www.qingyicloud.com/
+  img: common/file/imgs/
+  excel: common/file/excel/
+  financial-bank: common/file/financialBank/
+

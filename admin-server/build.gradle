@@ -1,0 +1,19 @@
+dependencies {
+    implementation project(':kernel')
+    runtimeOnly('com.mysql:mysql-connector-j')
+    implementation('org.apache.poi:poi:5.2.3')
+    implementation('org.apache.poi:poi-ooxml:5.2.3')
+    implementation('com.deepoove:poi-ooxml-schemas-extra:5.1.0')
+    implementation('org.springframework.boot:spring-boot-starter-web')
+    testImplementation('org.springframework.boot:spring-boot-starter-test')
+}
+
+bootJar {
+    archivesBaseName = 'financial-v4-admin'
+
+    launchScript()
+}
+
+tasks.withType(Jar).configureEach {
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}

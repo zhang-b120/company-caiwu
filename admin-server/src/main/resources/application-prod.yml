@@ -1,0 +1,7 @@
+spring:
+  sqltoy:
+    debug: false
+
+logging:
+  level:
+    cn.gson: info
