@@ -108,6 +108,10 @@ Web 与定时任务入口。`FinancialApplication` 开启异步与调度。按�
 ### 数据库连接
 
 本地 MySQL 存的是财务账套数据，库名 **`financial`**。本机账号与远程默认账号相同：
+# TODO: remove password before production
+url: jdbc:mysql://150.139.141.142:3306/financial
+username: qy
+password: qykj@123
 
 | 场景 | 地址 | 库 | 用户名 | 密码 | 配置位置 |
 |---|---|---|---|---|---|
@@ -405,6 +409,6 @@ qwen:
 ## 2026-11-30 15:27:43
 注意事项
 - application中明文保存生产环境数据，为10000+户的财税客户数据，建议不要直接打包，存放于.env文件中
--日常业务开发建议优先进入 `dev`，可以直接提交，或从 `dev` 拉功能分支后合回。`test` 保持保护分支，Developer 和 Maintainer 可以在本地正常合并 `dev` 后直接 `push`，也允许直接提交测试修复，MR 可选，继续禁止强推；直接在 `test` 修复的问题应及时正常合回 `dev`，避免修复只保留在测试分支。
+- 日常业务开发建议优先进入 `dev`，可以直接提交，或从 `dev` 拉功能分支后合回。`test` 保持保护分支，Developer 和 Maintainer 可以在本地正常合并 `dev` 后直接 `push`，也允许直接提交测试修复，MR 可选，继续禁止强推；直接在 `test` 修复的问题应及时正常合回 `dev`，避免修复只保留在测试分支。
 发布流程仍为 `dev → test → prod`。`prod` 为保护分支，禁止直接推送和强推，仅通过 `test → prod` 合并请求（MR）接收已验收范围，由 Maintainer 合并。跨环境合并保留完整提交历史，禁用 squash，不使用 cherry-pick 代替正常合并。
--
+

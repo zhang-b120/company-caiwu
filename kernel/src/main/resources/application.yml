@@ -2,10 +2,10 @@ spring:
   profiles:
     include: app
   datasource:
-    password: qykj@123
-    # 【本地开发 · 勿提交生产】DB 暂连本机，生产须改回 150.139.141.142:3306
+    # TODO: remove password before production
     url: jdbc:mysql://150.139.141.142:3306/financial?characterEncoding=UTF-8&useUnicode=true&useSSL=false&serverTimezone=GMT%2B8&allowMultiQueries=true&allowPublicKeyRetrieval=true
     username: qy
+    password: qykj@123
     hikari:
       maximum-pool-size: 50   # 增加到50个连接
       minimum-idle: 5         # 最少保持5个空闲连接
