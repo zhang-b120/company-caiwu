@@ -1,0 +1,51 @@
+{
+  "name": "admin-front",
+  "version": "4.0.0",
+  "private": true,
+  "scripts": {
+    "serve": "vue-cli-service serve",
+    "build": "vue-cli-service build",
+    "yhkj": "vue-cli-service build --mode yhkj",
+    "cckj": "vue-cli-service build --mode cckj"
+  },
+  "dependencies": {
+    "@ajoelp/json-to-formdata": "^1.5.0",
+    "@codemirror/lang-java": "^6.0.1",
+    "@layui/layer-vue": "1.4.2",
+    "axios": "^1.7.9",
+    "qs": "6.13.1",
+    "codemirror": "^6.0.1",
+    "core-js": "^3.35.1",
+    "download.js": "^1.0.0",
+    "echarts": "^5.4.0",
+    "font-awesome": "^4.7.0",
+    "heyui.ext": "2.3.4",
+    "highcharts": "^11.1.0",
+    "highcharts-vue": "^1.4.3",
+    "manba": "^1.3.5",
+    "vue": "^3.4.27",
+    "vue-codemirror": "^6.1.1",
+    "vue-echarts": "^6.2.3",
+    "vue-router": "^4.2.5",
+    "vuex": "^4.1.0",
+    "vxe-table": "4.6.18",
+    "xe-utils": "^3.5.20"
+  },
+  "devDependencies": {
+    "@vue/cli-plugin-babel": "~5.0.8",
+    "@vue/cli-plugin-vuex": "~5.0.8",
+    "@vue/cli-service": "~5.0.8",
+    "@vue/compiler-sfc": "^3.4.27",
+    "babel-plugin-import": "1.13.3",
+    "less": "^4.1.3",
+    "less-loader": "^7.3.0",
+    "sass": "^1.66.1",
+    "sass-loader": "^13.3.2",
+    "vue-cli-plugin-windicss": "~1.1.6"
+  },
+  "browserslist": [
+    "> 1%",
+    "last 2 versions",
+    "not dead"
+  ]
+}

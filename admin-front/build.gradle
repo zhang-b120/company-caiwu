@@ -1,0 +1,22 @@
+plugins {
+    id 'com.github.node-gradle.node'
+}
+
+node {
+    version = '16.6.2'
+    yarnVersion = '1.22.19'
+    download = true
+    distBaseUrl = 'https://npmmirror.com/mirrors/node'
+}
+
+def KEY_FROM_PROPERTY = (project.hasProperty("key") && project.getProperty("key") != "unspecified") ? project.getProperty("key") : "build"
+
+tasks.yarnSetup {
+    args.addAll(['--registry', 'https://registry.npmmirror.com'])
+}
+
+tasks.register('build', YarnTask) {
+    group = 'build'
+    description = 'Build the client bundle'
+    args = ['run', KEY_FROM_PROPERTY]
+}

@@ -105,40 +105,222 @@ Web 与定时任务入口。`FinancialApplication` 开启异步与调度。按�
 
 不叠加 `dev` 时，用的是 `application.yml` 里的远程库。
 
-### 数据库
+### 数据库连接
+
+本地 MySQL 存的是财务账套数据，库名 **`financial`**。本机账号与远程默认账号相同：
 
 | 场景 | 地址 | 库 | 用户名 | 密码 | 配置位置 |
 |---|---|---|---|---|---|
-| 默认（含 `app`） | `150.139.141.142:3306` | `financial` | `qy` | `qykj@123` | `kernel/.../application.yml` |
-| `dev` | `localhost:3306` | `financial` | `root` | `123` | `application-dev.yml` |
+| 默认（含 `app`，） | `150.139.141.142:3306` | `financial` | `qy` | `qykj@123` | `kernel/.../application.yml` |
+| `dev` 文件里的默认值 | `localhost:3306` | `financial` | `root` | `123` | `application-dev.yml` |
 
-`dev` 的 JDBC 带 `createDatabaseIfNotExist=true`，本机第一次启动会建库。账号与默认值不一致时用环境变量，不必改已提交的 yml：
+`application-dev.yml` 默认仍是 `root` / `123`。，启动前覆盖环境变量，不要改已提交的 yml：
 
-| 变量 | 默认 |
-|---|---|
-| `LOCAL_DB_HOST` | `localhost` |
-| `LOCAL_DB_PORT` | `3306` |
-| `LOCAL_DB_NAME` | `financial` |
-| `LOCAL_DB_USER` | `root` |
-| `LOCAL_DB_PASSWORD` | `123` |
+| 变量 | `dev` 默认 | 本机财务库             |
+|---|---|-------------------|
+| `LOCAL_DB_HOST` | `localhost` | `150.139.141.142` |
+| `LOCAL_DB_PORT` | `3306` | `3306`            |
+| `LOCAL_DB_NAME` | `financial` | `financial`       |
+| `LOCAL_DB_USER` | `root` | `qy`              |
+| `LOCAL_DB_PASSWORD` | `123` | `qykj@123`        |
 
-PowerShell 示例：
+PowerShell：
 
 ```powershell
-$env:LOCAL_DB_PASSWORD = "你的本机密码"
-./gradlew :bs-server:bootRun --args="--spring.profiles.active=app,dev"
+$env:LOCAL_DB_USER = "qy"
+$env:LOCAL_DB_PASSWORD = "qykj@123"
+$env:LOCAL_DB_NAME = "financial
 ```
 
-Flyway 当前在 `application.yml` 里关闭了 `validate-on-migrate`，并忽略 `missing` / `future`。这是为了本地版本号对不上时还能启动。连生产库之前要确认迁移历史，避免带着这组开关去改共享库结构。`ddl-auto` 为 `update`。
-
-单独跑本地 Flyway（默认 `127.0.0.1:3306`、`root` / `123`，库名由任务默认值决定）可以用：
+命令行直连：
 
 ```bash
-./gradlew :bs-server:runFlywayLocal
-./gradlew :bs-server:repairFlyway
+mysql --host=150.139.141.142 --port=3306 --user=qy --password=qykj@123 --database=financial --default-character-set=utf8mb4
 ```
 
+
 覆盖参数：`-PmysqlHost=`、`-PmysqlPort=`、`-PmysqlUser=`、`-PmysqlPassword=`、`-PmysqlDb=`。
+
+## 数据库文档（financial）
+
+库里是多账套财务数据。业务实体表名前缀 **`fxy_financial_`**，由 `PhysicalNamingStrategy` 从实体类名加前缀得到。例如 `AccountSets` → `fxy_financial_account_sets`。
+
+除账套本身、用户、管理员等全局表外，绝大多数业务表主键是 **`(id, account_sets_id)`**（`AbsEntity`）。查任何科目、凭证、余额、发票，都要带 `account_sets_id`，不要只按 `id`。
+
+字符集 `utf8mb4`，校对 `utf8mb4_bin`。主键用 CosId（雪花），不是自增。
+
+下面行数取自本机 `127.0.0.1/financial`（`COUNT(*)`，2026-12-02）。InnoDB 的 `TABLE_ROWS` 是估算，以 `COUNT(*)` 为准。
+
+### 数据关系（记账主链）
+
+```
+用户 user ──< user_account_sets >── 账套 account_sets
+                                      │
+                                      ├─ 科目 subject（账套内 code 唯一）
+                                      ├─ 期初 balance_initial
+                                      ├─ 余额 balance（科目 × 年 × 期间）
+                                      ├─ 凭证 voucher ──< voucher_details >── 科目 / 辅助核算
+                                      ├─ 出纳账户 cashier_account ── 日记账 cashier_journal
+                                      ├─ 发票 invoice ── 发票明细 invoice_items
+                                      ├─ 固定资产 assets ── 折旧 / 变动
+                                      └─ 工资 salary、报表 report、结账 checkout
+```
+
+导入账套时 `account_sets.imported=1`，`sync_type` 为柠檬云 / 用友好会计 / 金蝶精斗云 / 金蝶账无忧。
+
+### 核心财务表
+
+#### 账套 `fxy_financial_account_sets`
+
+一套客户一套账。约 **15652** 行。主键只有 `id`。
+
+| 列 | 含义 |
+|---|---|
+| `company_name` | 单位名称 |
+| `credit_code` | 统一社会信用代码 |
+| `account_standard` | 会计准则：`BUSINESS` / `BUSINESS20191` / `BUSINESS20192` / `SMALL_BUSINESS` / `FARMER` / `NONGOVERNMENTAL` |
+| `vat_type` | 增值税：`COMMONLY` 一般纳税人 / `SMALL_SCALE` 小规模 |
+| `enable_date` | 账套启用年月 |
+| `current_account_date` | 当前记账年月 |
+| `encoding` | 科目编码级次（JSON，如 `[4,2,2]`） |
+| `province` / `address` | 省份、地址 |
+| `electricity_tax_phone` / `electricity_tax_code` | 电子税务局手机号、密码 |
+| `individual_tax_code` | 个税密码 |
+| `cashier_module` / `fixed_asset_module` | 是否启用出纳、固定资产 |
+| `voucher_reviewed` | 凭证是否需要审核 |
+| `imported` / `sync_type` | 是否外部导入及来源 |
+| `deactivated` | 是否停用 |
+| `invoice_collect_mode` | 小规模取票：`QUARTERLY` / `MONTHLY` |
+
+用户与账套多对多：`fxy_financial_user_account_sets`（本机约 18462 行），`role_type` 为 `Manager` / `Director` / `Making` / `Cashier` / `View`。用户表 `fxy_financial_user` 本机 28 行，登录密码列 `password`（SHA-256 或 bcrypt）。
+
+#### 科目 `fxy_financial_subject`
+
+账套科目表。约 **222 万** 行。唯一约束 `(account_sets_id, code)`。
+
+| 列 | 含义 |
+|---|---|
+| `code` / `name` / `full_name` | 编码、名称、全称 |
+| `type` | 科目类型（资产、负债、权益、成本、损益等） |
+| `balance_direction` | 余额方向：借 / 贷 |
+| `parent_id` / `level` / `leaf` | 树结构 |
+| `auxiliary_accounting` | 辅助核算（JSON） |
+| `currency_accounting` | 外币核算（JSON） |
+| `cash` | 是否现金及现金等价物 |
+| `system_default` | 是否模板预置 |
+| `auto_created` | AI 自动建科目、待会计确认 |
+
+#### 凭证 `fxy_financial_voucher` / 分录 `fxy_financial_voucher_details`
+
+记账凭证头与借贷分录。本机两表目前均为 **0** 行（有账套和科目、期初，尚未写入凭证）。
+
+凭证头：`word`（凭证字）+ `code`（号）、`year`/`month`/`voucher_date`、借贷合计 `debit_amount`/`credit_amount`、制单人、审核人、是否结转 `carry_forward`、是否锁定 `locked`。
+
+分录：`voucher_id`、`subject_id`、摘要 `summary`、`debit_amount`/`credit_amount`（本币）及 `*_for`（原币）、数量单价、辅助核算 `auxiliary_detail_id`。
+
+#### 余额 `fxy_financial_balance` / 期初 `fxy_financial_balance_initial`
+
+`balance` 是按科目、辅助核算、币别、年、期间汇总的发生额与余额，本机约 **6.5 万** 行。唯一约束 `(account_sets_id, subject_id, auxiliary_detail_id, currency_id, year, period)`。
+
+关键金额：`begin_*` 期初、`debit`/`credit` 本期、`end_*` 期末、`year_total_*` 本年累计；`*_for` 为原币，`*_quantity` 为数量。
+
+`balance_initial` 是启用账套时录入的期初，本机约 **4.6 万** 行，按科目挂在账套上，不含期间列。
+
+#### 出纳
+
+| 表 | 含义 | 行数（实测）   |
+|---|---|----------|
+| `fxy_financial_cashier_account` | 现金 / 银行存款账户，挂科目 | COUNT 约 21417 |
+| `fxy_financial_cashier_journal` | 日记账流水 | 估算 0     |
+| `fxy_financial_cashier_io_type` | 收支类别 | 估算约 7.8 万 |
+| `fxy_financial_cashier_transfer` | 账户互转 | 估算 0     |
+| `fxy_financial_bank_statement` / `_detail` | 银行对账单及明细 | 估算 6 / 211 |
+
+账户类型枚举：`现金`、`银行存款`。日记账可关联 `voucher_id`、对方科目、往来辅助核算。
+
+#### 发票
+
+| 表 | 含义 |
+|---|---|
+| `fxy_financial_invoice` | 发票头：号码、客户、金额、税额、开票日、关联凭证 |
+| `fxy_financial_invoice_items` | 商品行 |
+| `fxy_financial_invoice_business_type` | 开票业务类型（按账套预置） |
+| `fxy_financial_invoice_collect_request` | 扫码收集开票请求 |
+| `fxy_financial_invoice_task` | 开票任务 |
+| `fxy_financial_tax_classification` / `_code` | 税收分类编码 |
+
+本机 `COUNT(*)` 发票头、明细均为 0（`TABLE_ROWS` 估算可能仍显示旧值）。
+
+#### 固定资产与工资
+
+| 表 | 含义 |
+|---|---|
+| `fxy_financial_assets` | 卡片：原值、残值、折旧方法、对应科目 |
+| `fxy_financial_assets_type` | 资产类别 |
+| `fxy_financial_assets_depreciation` / `_change` / `_detail` | 折旧、变动、明细 |
+| `fxy_financial_salary` | 工资表（按年/月） |
+| `fxy_financial_salary_field` / `_value` | 工资项目与员工取值 |
+| `fxy_financial_salary_social` | 社保方案 |
+| `fxy_financial_salary_voucher` / `_template` | 工资凭证及模板 |
+
+#### 报表与结账
+
+| 表 | 含义                           |
+|---|------------------------------|
+| `fxy_financial_report` / `report_items` | 报表模板与行项目（本机 items 估算约 160 万） |
+| `fxy_financial_cash_flow` / `balance_cash_flow` | 现金流量项目及余额                    |
+| `fxy_financial_checkout` / `checkout_template` | 结账记录与结转模板                    |
+| `fxy_financial_currency` | 币别                           |
+| `fxy_financial_voucher_word` | 凭证字                          |
+
+### 按业务分组的其余表
+
+前缀均为 `fxy_financial_`，下表省略前缀。
+
+**辅助核算与往来**
+
+`accounting_category`、`accounting_category_details`、`auxiliary_detail`、`customer`、`vendor`、`department`、`employee`、`employee_info`、`project`、`organization`、`settlement_type`
+
+**账套过程状态（账套 + 账期）**
+
+`account_sets_accounting_status` 做账；`account_sets_invoice_status` / `_item` 取票；`account_sets_tax_status` / `_item` 报税；`account_sets_individual_tax_status` / `_item` 个税；`account_sets_initial_balance_status` 期初录入；`account_sets_template` 模板；`account_set_profile` 画像；`account_set_subject_override` 科目覆写；`account_sets_notes` 随手记
+
+**报税与电子税务局**
+
+`tax_officer`、`tax_payer`、`tax_login_account`、`tax_login_log`、`tax_declare`、`tax_filing_info`、`tax_filing_status`、`tax_filing_annual`、`tax_table`、`tax_table_sort`、`tax_report_result`、`tax_bureau_address`、`individual_tax`、`declare_task`
+
+**任务工作台 / RPA / OpenClaw**
+
+`task_period` 及 `task_verify_*`、`task_init_result`、`task_data_sub`、`task_bookkeep_sub`、`task_tax_item`、`task_iit_*`、`task_payment_item`、`task_vat_pre`；`flow_period`、`flow_run`、`flow_claim`、`flow_batch*`、`flow_collect_item`、`flow_declare_item`、`flow_payment_item`、`flow_autopilot`、`flow_login_lock`；`oc_task`、`oc_captcha_request`、`oc_operation_log`；`timed_task*`
+
+**权限与系统**
+
+`admin`、`role`、`permissions`、`app_config`、`sms_config`、`backup`、`auto_backup_config`、`file_info`、`attachment`、`versions`
+
+**非前缀表**
+
+| 表 | 含义 |
+|---|---|
+| `flyway_schema_history` | Flyway 迁移历史 |
+| `account_sets_code` | 个税密码临时表 |
+| `newtable` / `sms` / `temporary_company` | 临时或遗留，不要当正式业务表 |
+
+另有若干 `*_copy` / `*_old` 备份表（如 `account_sets_copy2`、`task_verify_result_old`），不是运行时写入目标。
+
+### 本机库规模（2026-12-02）
+
+| 表 | COUNT(*) |
+|---|----------|
+| `fxy_financial_account_sets` | 15652    |
+| `fxy_financial_user` | 28       |
+| `fxy_financial_user_account_sets` | 18462    |
+| `fxy_financial_subject` | 2225756  |
+| `fxy_financial_balance` | 1265424  |
+| `fxy_financial_balance_initial` | 85556    |
+| `fxy_financial_cashier_account` | 21417    |
+
+
+结论： `financial` 已有大量账套、科目、期初与出纳账户，属于真实财务主数据副本；改表、跑 Flyway、`ddl-auto=update` 前先确认连的是本机而不是 `150.139.141.142`。
 
 ### Redis
 
@@ -152,17 +334,6 @@ Flyway 当前在 `application.yml` 里关闭了 `validate-on-migrate`，并忽�
 | TTL | 30 分钟 |
 
 本机需要先有 Redis。`dev` 不覆盖成嵌入式实例。
-
-### 邮件 SMTP
-
-| Profile | host | port | 用户名 | 密码 |
-|---|---|---|---|---|
-| `app` | `smtp.exmail.qq.com` | 465（SSL） | 空 | 空 |
-| `dev` | `localhost`（可用 `SPRING_MAIL_HOST` 覆盖） | 1025（可用 `SPRING_MAIL_PORT` 覆盖） | 空 | 空 |
-
-用户名或密码为空时不会真正发信。发件人显示名在 `app.mail.from-name`，当前为「财务系统通知」。
-
-本地如何看信、如何填企业邮授权码，见 [bs-server/tools/local-dev-setup.md](bs-server/tools/local-dev-setup.md)。企业邮填的是客户端授权码，放在 `spring.mail.password`。
 
 ### 大模型与短信
 

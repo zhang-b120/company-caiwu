@@ -1,0 +1,154 @@
+@import (less) "~heyui.ext/themes/index.less";
+@import (less) "./var.less";
+
+#financial {
+  background-color: #f3f6f8;
+  height: 100vh;
+  width: 100vw;
+  overflow: hidden;
+
+  .h-layout-header {
+    box-shadow: 0 1px 4px 0 rgb(0 21 41 / 8%);
+    overflow: hidden;
+  }
+}
+
+.h-input-prefix-icon {
+  position: relative;
+
+  i {
+    position: absolute;
+    z-index: 3;
+    top: 16px;
+    left: 8px;
+    font-size: 16px;
+  }
+}
+
+.login {
+  .h-input, .h-btn {
+    height: 48px;
+    font-size: 16px;
+  }
+}
+
+.h-tabs-default > .h-tabs-item + .h-tabs-item {
+  margin-left: 5px;
+}
+
+.h-tabs-default > .h-tabs-item {
+  padding: 10px;
+}
+
+.table-page {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+
+  .vxe-table {
+    flex: 1;
+    background-color: @white-color;
+  }
+}
+
+.modal-column {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+
+  &-btn, &-between {
+    padding: 8px 16px;
+    display: flex;
+    justify-content: center;
+    background-color: #f5f5f5;
+  }
+
+  &-between {
+    justify-content: space-between !important;
+  }
+
+  &-body {
+    max-height: 500px;
+  }
+
+  &-body, &-full-body {
+    overflow-y: auto;
+    padding: 16px;
+    flex: 1;
+  }
+}
+
+.h-tabs-custom {
+  > .h-tabs-item {
+    display: block;
+    padding: 12px 16px;
+    line-height: 1;
+    font-size: 15px;
+
+    &:hover {
+      color: @primary-color;
+    }
+
+    &.h-tabs-selected {
+      color: @white-color;
+      background-color: @primary-color;
+    }
+  }
+}
+
+.h-tabs-card {
+  border-bottom: 1px solid @gray1-color;
+  line-height: 1;
+  padding: 0 8px;
+
+  > .h-tabs-item {
+    padding: 8px 16px;
+    margin-bottom: -1px;
+    border-radius: @border-radius @border-radius 0 0;
+    border: 1px solid transparent;
+    border-top: 3px solid transparent;
+
+    + div {
+      margin-left: 5px;
+    }
+
+    &:hover, &.h-tabs-item-selected {
+      color: @primary-color;
+      background: @white-color;
+      border-color: @gray1-color;
+      border-top-color: @primary-color;
+      border-bottom-color: @white-color;
+    }
+  }
+}
+
+.actions {
+  display: inline-block;
+
+  span, .span {
+    margin: 0 4px;
+    color: @primary-color;
+    cursor: pointer;
+
+    &:hover {
+      color: #f60;
+    }
+  }
+}
+
+.vxe-table--render-default {
+  color: #001529 !important;
+}
+
+
+.inline-form-item {
+  display: flex;
+
+  .h-form-item {
+    flex: 1;
+
+    &:nth-child(n+2) {
+      margin-left: 8px;
+    }
+  }
+}
