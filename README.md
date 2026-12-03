@@ -109,9 +109,14 @@ Web 与定时任务入口。`FinancialApplication` 开启异步与调度。按�
 
 本地 MySQL 存的是财务账套数据，库名 **`financial`**。本机账号与远程默认账号相同：
 # TODO: remove password before production
+# prod 
 url: jdbc:mysql://150.139.141.142:3306/financial
 username: qy
 password: qykj@123
+# dev
+url: jdbc:mysql://localhost:3306/financial
+username: root
+password: 123
 
 | 场景 | 地址 | 库 | 用户名 | 密码 | 配置位置 |
 |---|---|---|---|---|---|
