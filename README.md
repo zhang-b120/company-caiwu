@@ -152,6 +152,8 @@ mysql --host=150.139.141.142 --port=3306 --user=qy --password=qykj@123 --databas
 
 ## 数据库文档（financial）
 
+完整建表语句见 **[docs/financial-schema.sql](docs/financial-schema.sql)**（仅 DDL，不含业务数据，共 169 张表，从本机 `financial` 库导出）。
+
 库里是多账套财务数据。业务实体表名前缀 **`fxy_financial_`**，由 `PhysicalNamingStrategy` 从实体类名加前缀得到。例如 `AccountSets` → `fxy_financial_account_sets`。
 
 除账套本身、用户、管理员等全局表外，绝大多数业务表主键是 **`(id, account_sets_id)`**（`AbsEntity`）。查任何科目、凭证、余额、发票，都要带 `account_sets_id`，不要只按 `id`。
